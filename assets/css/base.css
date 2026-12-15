@@ -1,7 +1,7 @@
 /* ==========================================================
    base.css - sistema compartido de las cartas.
    Cada tema.css solo sobrescribe las variables de :root
-   y, opcionalmente, añade decoración dentro de .decor.
+   y, opcionalmente, añade decoración / escena dentro de .decor.
    ========================================================== */
 
 :root {
@@ -13,6 +13,7 @@
   --accent-ink: #fffaf2;
   --font-title: Georgia, "Times New Roman", serif;
   --font-body: Georgia, "Times New Roman", serif;
+  --font-mano: "Caveat", cursive;
   --title-size: clamp(2rem, 9vw, 2.75rem);
   --radius: 14px;
   --paper-shadow: 0 1px 2px rgba(60, 40, 20, .08), 0 14px 38px rgba(60, 40, 20, .16);
@@ -20,6 +21,10 @@
   --envelope-flap: #c4a171;
   --seal: #b5654a;
   --seal-ink: #fffaf2;
+  --forro: color-mix(in srgb, var(--envelope) 72%, #fff); /* interior del sobre */
+  --lluvia-1: var(--accent);                               /* colores de la lluvia */
+  --lluvia-2: var(--seal);
+  --lluvia-3: color-mix(in srgb, var(--accent) 45%, #fff);
   color-scheme: light;
 }
 
@@ -43,6 +48,11 @@ body {
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
 }
+
+/* ---------- Utilidades de animación reutilizables ---------- */
+@keyframes deriva { to { transform: translateX(var(--deriva, 40vw)); } }
+@keyframes flotar { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
+@keyframes ola { to { transform: translateX(-50%); } }
 
 /* ---------- Página de carta ---------- */
 body.carta-page {
@@ -75,12 +85,24 @@ body.carta-page {
   max-width: 34rem;
   margin: 0 auto;
   padding: 2.25rem 1.5rem 2rem;
-  background: var(--paper);
+  background-color: var(--paper);
+  /* textura de papel muy sutil */
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.3 0 0 0 0 0.25 0 0 0 0 0.2 0 0 0 .045 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>");
   border-radius: var(--radius);
   box-shadow: var(--paper-shadow);
   transition: opacity .5s ease;
 }
 .carta:focus { outline: none; }
+
+/* Borde interior finísimo */
+.carta::before {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: max(calc(var(--radius) - 4px), 4px);
+  pointer-events: none;
+}
 
 .carta-titulo {
   margin: 0 0 1.5rem;
@@ -108,7 +130,64 @@ body.carta-page {
 
 .carta-enlace { margin-top: 2rem; }
 
+/* ---------- Estampilla + matasellos ---------- */
+.estampilla {
+  position: relative;
+  float: right;
+  width: 64px;
+  height: 80px;
+  margin: .1rem .1rem .5rem 1.6rem;
+  transform: rotate(4deg);
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .25));
+  pointer-events: none;
+}
+.estampilla-papel {
+  width: 100%;
+  height: 100%;
+  padding: 6px;
+  background: var(--estampilla-fondo, var(--paper));
+  -webkit-mask:
+    radial-gradient(circle at 50% 0, transparent 2.6px, #000 3px) 0 0 / 8px 4px repeat-x,
+    radial-gradient(circle at 50% 100%, transparent 2.6px, #000 3px) 0 100% / 8px 4px repeat-x,
+    radial-gradient(circle at 0 50%, transparent 2.6px, #000 3px) 0 0 / 4px 8px repeat-y,
+    radial-gradient(circle at 100% 50%, transparent 2.6px, #000 3px) 100% 0 / 4px 8px repeat-y,
+    linear-gradient(#000 0 0) 50% 50% / calc(100% - 8px) calc(100% - 8px) no-repeat;
+  mask:
+    radial-gradient(circle at 50% 0, transparent 2.6px, #000 3px) 0 0 / 8px 4px repeat-x,
+    radial-gradient(circle at 50% 100%, transparent 2.6px, #000 3px) 0 100% / 8px 4px repeat-x,
+    radial-gradient(circle at 0 50%, transparent 2.6px, #000 3px) 0 0 / 4px 8px repeat-y,
+    radial-gradient(circle at 100% 50%, transparent 2.6px, #000 3px) 100% 0 / 4px 8px repeat-y,
+    linear-gradient(#000 0 0) 50% 50% / calc(100% - 8px) calc(100% - 8px) no-repeat;
+}
+.estampilla-papel svg { display: block; width: 100%; height: 100%; }
+.matasellos {
+  position: absolute;
+  left: -30px;
+  top: 14px;
+  width: 70px;
+  height: 44px;
+  color: color-mix(in srgb, var(--ink-soft) 35%, transparent);
+  transform: rotate(-6deg);
+}
+body.abierta .estampilla { animation: golpe .4s cubic-bezier(.2, .9, .3, 1.15) .55s both; }
+@keyframes golpe {
+  from { opacity: 0; transform: rotate(4deg) scale(1.4); }
+  to { opacity: 1; transform: rotate(4deg) scale(1); }
+}
+
+/* ---------- Frase destacada ---------- */
+/* Trazo de marcador que se pinta de izquierda a derecha, también entre líneas */
+.destacado {
+  font-weight: 700;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 60%, transparent), color-mix(in srgb, var(--accent) 60%, transparent)) 0 88% / 0% 42% no-repeat;
+  transition: background-size 1.4s cubic-bezier(.4, 0, .2, 1) .5s;
+}
+.destacado.en-vista { background-size: 100% 42%; }
+
+/* ---------- Botón ---------- */
 .boton-enlace {
+  position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -124,9 +203,26 @@ body.carta-page {
   font-weight: 600;
   text-decoration: none;
   text-align: center;
+  transition: transform .12s ease;
 }
-.boton-enlace:active { filter: brightness(.92); }
+.boton-enlace:active { transform: scale(.98); filter: brightness(.95); }
 .boton-enlace svg { flex: none; width: 20px; height: 20px; }
+.boton-enlace::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, .45), transparent);
+  transform: translateX(-130%) skewX(-18deg);
+  animation: brillo 5s ease-in-out 1.5s infinite;
+  pointer-events: none;
+}
+@keyframes brillo {
+  0%, 70% { transform: translateX(-130%) skewX(-18deg); }
+  100% { transform: translateX(330%) skewX(-18deg); }
+}
 
 .carta-error { margin: 0; text-align: center; color: var(--ink-soft); }
 
@@ -147,7 +243,7 @@ body:not(.abierta) .carta { opacity: 0; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2rem;
+  gap: .9rem;
   width: 100%;
   margin: 0;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
@@ -157,9 +253,9 @@ body:not(.abierta) .carta { opacity: 0; }
   color: var(--ink-soft);
   font: inherit;
   cursor: pointer;
-  transition: opacity .5s ease;
+  transition: opacity .6s ease, transform .6s ease;
 }
-.sobre.saliendo { opacity: 0; pointer-events: none; }
+.sobre.saliendo { opacity: 0; transform: scale(1.06); pointer-events: none; }
 
 .sobre-caja {
   position: relative;
@@ -168,6 +264,12 @@ body:not(.abierta) .carta { opacity: 0; }
   perspective: 900px;
   filter: drop-shadow(0 12px 22px rgba(0, 0, 0, .22));
 }
+.sobre .sobre-caja {
+  margin-bottom: .9rem;
+  animation: flotar 4s ease-in-out infinite alternate;
+}
+
+/* Interior (y, si no hay .sobre-bolsillo, también el frente con recorte en V) */
 .sobre-cuerpo {
   position: absolute;
   inset: 0;
@@ -183,23 +285,66 @@ body:not(.abierta) .carta { opacity: 0; }
   border-radius: 6px;
   clip-path: polygon(0 0, 50% 58%, 100% 0, 100% 100%, 0 100%);
 }
+.sobre-caja:has(.sobre-bolsillo) .sobre-cuerpo {
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, .45) 1px, transparent 1.6px) 0 0 / 10px 10px,
+    var(--forro);
+  z-index: 0;
+}
+.sobre-caja:has(.sobre-bolsillo) .sobre-cuerpo::before { display: none; }
+
+/* Hoja que asoma */
+.sobre-hoja {
+  position: absolute;
+  left: 7%;
+  top: 10%;
+  width: 86%;
+  height: 82%;
+  z-index: 1;
+  border-radius: 4px;
+  background:
+    linear-gradient(color-mix(in srgb, var(--ink-soft) 28%, transparent), color-mix(in srgb, var(--ink-soft) 28%, transparent)) 1.4rem 16% / 56% 2px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--ink-soft) 28%, transparent), color-mix(in srgb, var(--ink-soft) 28%, transparent)) 1.4rem 28% / 74% 2px no-repeat,
+    linear-gradient(color-mix(in srgb, var(--ink-soft) 28%, transparent), color-mix(in srgb, var(--ink-soft) 28%, transparent)) 1.4rem 40% / 44% 2px no-repeat,
+    var(--paper);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, .05);
+}
+
+/* Frente del sobre con recorte en V y pliegues */
+.sobre-bolsillo {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 6px;
+  /* Un solo conic-gradient dibuja los pliegues y deja transparente la V
+     (sin clip-path: el navegador lo ignora mientras se anima la hoja) */
+  background:
+    linear-gradient(to top, rgba(0, 0, 0, .09), transparent 42%),
+    conic-gradient(from 0deg at 50% 58%,
+      transparent 52.2deg,
+      color-mix(in srgb, var(--envelope) 92%, #000) 52.4deg 119deg,
+      var(--envelope) 119.3deg 240.7deg,
+      color-mix(in srgb, var(--envelope) 84%, #fff) 241deg 307.6deg,
+      transparent 307.8deg);
+}
+
 .sobre-solapa {
   position: absolute;
   top: 0;
   left: 0;
   width: 100%;
   height: 58%;
-  background: var(--envelope-flap);
+  background: linear-gradient(to bottom, rgba(255, 255, 255, .14), rgba(0, 0, 0, .06)), var(--envelope-flap);
   clip-path: polygon(0 0, 100% 0, 50% 100%);
   transform-origin: top center;
-  transition: transform .6s cubic-bezier(.45, .05, .25, 1);
-  z-index: 2;
+  z-index: 3;
 }
+.sobre .sobre-solapa { height: 60%; } /* cubre el filo de la V */
 .sobre-sello {
   position: absolute;
   left: 50%;
   top: 58%;
-  z-index: 3;
+  z-index: 5;
   display: grid;
   place-items: center;
   width: 3.6rem;
@@ -212,7 +357,18 @@ body:not(.abierta) .carta { opacity: 0; }
   font-size: 1.5rem;
   line-height: 1;
   box-shadow: 0 2px 6px rgba(0, 0, 0, .3), inset 0 0 0 3px rgba(255, 255, 255, .12);
-  transition: opacity .4s ease;
+}
+.sobre .sobre-sello { animation: late 2.4s ease-in-out infinite; }
+@keyframes late {
+  0%, 100% { transform: translate(-50%, -50%) scale(1); }
+  50% { transform: translate(-50%, -50%) scale(1.06); }
+}
+
+.sobre-para {
+  font-family: var(--font-mano);
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--ink);
 }
 .sobre-pista {
   font-family: var(--font-body);
@@ -220,11 +376,43 @@ body:not(.abierta) .carta { opacity: 0; }
   letter-spacing: .08em;
   animation: pulso 2.4s ease-in-out infinite;
 }
-@keyframes pulso { 0%, 100% { opacity: .5; } 50% { opacity: 1; } }
+@keyframes pulso { 0%, 100% { opacity: .75; } 50% { opacity: 1; } }
 
-.sobre.abriendo .sobre-solapa { transform: rotateX(180deg); }
-.sobre.abriendo .sobre-sello { opacity: 0; }
-.sobre.abriendo .sobre-pista { opacity: 0; animation: none; }
+/* ---------- Secuencia de apertura (t=0 al añadir .abriendo) ---------- */
+/* sello: se parte en dos mitades (las crea el JS clonándolo) */
+.sobre.abriendo .sobre-sello:not(.mitad) { opacity: 0; animation: none; }
+.sobre-sello.mitad { animation: none; }
+.sobre.abriendo .sobre-sello.mitad.izq { clip-path: inset(0 50% 0 0); animation: parte-izq .4s ease-out both; }
+.sobre.abriendo .sobre-sello.mitad.der { clip-path: inset(0 0 0 50%); animation: parte-der .4s ease-out both; }
+@keyframes parte-izq {
+  to { transform: translate(calc(-50% - 24px), calc(-50% + 12px)) rotate(-26deg); opacity: 0; }
+}
+@keyframes parte-der {
+  to { transform: translate(calc(-50% + 24px), calc(-50% + 14px)) rotate(26deg); opacity: 0; }
+}
+/* solapa: gira 0.2-0.8s y a mitad del giro pasa detrás de la hoja (z-index) */
+.sobre.abriendo .sobre-solapa {
+  animation:
+    solapa-abre .6s cubic-bezier(.45, .05, .55, .95) .2s both,
+    solapa-z .6s linear .2s both;
+}
+@keyframes solapa-abre { from { transform: rotateX(0); } to { transform: rotateX(180deg); } }
+@keyframes solapa-z { 0%, 49.9% { z-index: 3; } 50%, 100% { z-index: 0; } }
+/* hoja: sube 0.7-1.4s */
+.sobre.abriendo .sobre-hoja { animation: hoja-sube .7s cubic-bezier(.3, .7, .3, 1) .7s both; }
+@keyframes hoja-sube { from { transform: translateY(0); } to { transform: translateY(-70%); } }
+.sobre.abriendo .sobre-pista,
+.sobre.abriendo .sobre-para { opacity: 0; transition: opacity .3s ease; animation: none; }
+
+/* ---------- Canvas de lluvia ---------- */
+.lluvia-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 50;
+  pointer-events: none;
+}
 
 /* ---------- Movimiento reducido ---------- */
 @media (prefers-reduced-motion: reduce) {
@@ -234,6 +422,10 @@ body:not(.abierta) .carta { opacity: 0; }
     transition-delay: 0s !important;
   }
   .carta, .sobre { transition: opacity .3s ease; }
-  .sobre-solapa { transition: none; }
-  .sobre-pista { animation: none; }
+  .sobre.saliendo { transform: none; }
+  .sobre .sobre-caja, .sobre .sobre-sello, .sobre-pista { animation: none; }
+  .sobre.abriendo .sobre-solapa, .sobre.abriendo .sobre-hoja { animation: none; }
+  body.abierta .estampilla { animation: none; }
+  .boton-enlace::after { animation: none; display: none; }
+  .destacado { transition: none; }
 }

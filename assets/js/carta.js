@@ -67,12 +67,186 @@
 
   function slot(nombre) { return document.querySelector('[data-slot="' + nombre + '"]'); }
 
+
+  // ---------- Lluvia de partículas (canvas, Path2D) ----------
+  var FORMAS = {
+    corazon: 'M12 21s-7.5-4.6-9.6-9.4C.9 8 3 4.5 6.5 4.5c2.1 0 3.8 1.2 5.5 3.3 1.7-2.1 3.4-3.3 5.5-3.3 3.5 0 5.6 3.5 4.1 7.1C19.5 16.4 12 21 12 21z',
+    nota: 'M19 2L9 4.5v11.3a3.5 3.5 0 1 0 2 3.2V8.6l6-1.5v6.7a3.5 3.5 0 1 0 2 3.2z',
+    estrella: 'M12 2l2.9 6.6 7.1.7-5.3 4.8 1.5 7-6.2-3.7-6.2 3.7 1.5-7L2 9.3l7.1-.7z',
+    petalo: 'M12 2C17 6 19 11 12 22 5 11 7 6 12 2z',
+    gota: 'M12 2C16 8 19 12 19 15a7 7 0 0 1-14 0c0-3 3-7 7-13z'
+  };
+
+  function crearLluvia(body, reducido) {
+    var attr = (body.getAttribute('data-lluvia') || '').trim().toLowerCase();
+    var tokens = attr ? attr.split(/\s+/) : [];
+    var apagada = reducido || typeof Path2D === 'undefined' || tokens.indexOf('ninguna') > -1;
+    var nombres = tokens.filter(function (t) { return FORMAS[t]; });
+    if (!nombres.length) nombres = ['corazon'];
+    var paths = {};
+    var colores = null;
+    var cvs = null, ctx = null, dpr = 1, W = 0, H = 0;
+    var parts = [], raf = 0, last = 0;
+    var MAX = 120;
+
+    function rnd(a, b) { return a + Math.random() * (b - a); }
+    function elegir(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+    function leerColores() {
+      if (colores) return colores;
+      var cs = getComputedStyle(document.documentElement);
+      var sonda = document.createElement('span');
+      sonda.style.display = 'none';
+      body.appendChild(sonda);
+      colores = ['--lluvia-1', '--lluvia-2', '--lluvia-3'].map(function (v) {
+        sonda.style.color = '';
+        sonda.style.color = cs.getPropertyValue(v).trim();
+        return getComputedStyle(sonda).color || '#ffffff';
+      });
+      body.removeChild(sonda);
+      return colores;
+    }
+
+    function medir() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      cvs.width = Math.round(W * dpr);
+      cvs.height = Math.round(H * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function asegurar() {
+      if (cvs) return;
+      cvs = document.createElement('canvas');
+      cvs.className = 'lluvia-canvas';
+      cvs.setAttribute('aria-hidden', 'true');
+      body.appendChild(cvs);
+      ctx = cvs.getContext('2d');
+      medir();
+    }
+    window.addEventListener('resize', function () { if (cvs) medir(); });
+
+    function parar() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+      parts.length = 0;
+      if (cvs) {
+        ctx.clearRect(0, 0, W, H);
+        if (cvs.parentNode) cvs.parentNode.removeChild(cvs);
+      }
+      cvs = ctx = null;
+    }
+
+    function base(tipo, x, y, vx, vy, size, alpha) {
+      var nombre = elegir(nombres);
+      if (!paths[nombre]) paths[nombre] = new Path2D(FORMAS[nombre]);
+      return {
+        tipo: tipo, x: x, y: y, x0: x, vx: vx, vy: vy, g: 0,
+        rot: rnd(0, 6.28), vr: rnd(-3, 3), size: size, alpha: alpha,
+        path: paths[nombre], color: elegir(leerColores()),
+        edad: 0, vida: 2, delay: 0, fase: rnd(0, 6.28), freq: rnd(1, 2.2), amp: rnd(14, 40)
+      };
+    }
+
+    function arranca() {
+      if (raf) return;
+      last = performance.now();
+      raf = requestAnimationFrame(frame);
+    }
+
+    function frame(t) {
+      var dt = Math.min((t - last) / 1000, 0.05);
+      last = t;
+      ctx.clearRect(0, 0, W, H);
+      for (var i = parts.length - 1; i >= 0; i--) {
+        var p = parts[i];
+        if (p.delay > 0) { p.delay -= dt; continue; }
+        p.edad += dt;
+        var a = p.alpha;
+        if (p.tipo === 'caida') {
+          p.y += p.vy * dt;
+          p.fase += dt * p.freq;
+          p.x = p.x0 + Math.sin(p.fase) * p.amp;
+          p.rot += p.vr * dt;
+          a *= Math.min(1, p.edad / 0.4);
+          if (p.y > H + 40) { parts.splice(i, 1); continue; }
+        } else {
+          p.vy += p.g * dt;
+          var d = Math.max(0, 1 - 0.9 * dt);
+          p.vx *= d;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.rot += p.vr * dt;
+          var f = p.edad / p.vida;
+          if (f >= 1) { parts.splice(i, 1); continue; }
+          if (f > 0.6) a *= (1 - f) / 0.4;
+        }
+        ctx.save();
+        ctx.globalAlpha = a;
+        ctx.fillStyle = p.color;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        var k = p.size / 24;
+        ctx.scale(k, k);
+        ctx.translate(-12, -12);
+        ctx.fill(p.path);
+        ctx.restore();
+      }
+      if (parts.length) raf = requestAnimationFrame(frame);
+      else parar();
+    }
+
+    return {
+      activa: !apagada,
+      // estallido desde el centro del sobre + caída desde arriba
+      abrir: function (origen) {
+        if (apagada) return;
+        asegurar();
+        var r = origen ? origen.getBoundingClientRect() : null;
+        var ox = r ? r.left + r.width / 2 : window.innerWidth / 2;
+        var oy = r ? r.top + r.height / 3 : window.innerHeight / 2;
+        var i, p, ang, v;
+        for (i = 0; i < 28; i++) {
+          ang = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+          v = rnd(380, 760);
+          p = base('estallido', ox, oy, Math.cos(ang) * v, Math.sin(ang) * v, rnd(10, 22), rnd(0.7, 1));
+          p.g = 900;
+          p.vida = rnd(1.6, 2.2);
+          parts.push(p);
+        }
+        for (i = 0; i < 34; i++) {
+          p = base('caida', rnd(0, window.innerWidth), -30, 0, rnd(170, 300), rnd(10, 26), rnd(0.4, 0.95));
+          p.delay = rnd(0, 1.3);
+          parts.push(p);
+        }
+        arranca();
+      },
+      // pequeño toque en la hoja
+      toque: function (x, y) {
+        if (apagada || parts.length >= MAX) return;
+        asegurar();
+        var n = 6 + Math.floor(Math.random() * 3);
+        for (var i = 0; i < n && parts.length < MAX; i++) {
+          var ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.4;
+          var v = rnd(120, 320);
+          var p = base('toque', x, y, Math.cos(ang) * v, Math.sin(ang) * v, rnd(8, 14), rnd(0.7, 1));
+          p.g = 600;
+          p.vida = rnd(0.9, 1.4);
+          parts.push(p);
+        }
+        arranca();
+      }
+    };
+  }
+
   var body = document.body;
   var main = document.querySelector('main.carta');
   var sobre = document.querySelector('.sobre');
   var modo = body.getAttribute('data-apertura') === 'ninguna' ? 'ninguna' : 'sobre';
   var reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var abierto = false;
+  var lluvia = crearLluvia(body, reducido);
+  var destacados = [];
 
   function bloquear() {
     if (!main) return;
@@ -87,10 +261,45 @@
       try { main.focus({ preventScroll: true }); } catch (e) { /* noop */ }
     }
     body.classList.add('abierta');
+    observarDestacados();
   }
   function quitarSobre() {
     if (sobre && sobre.parentNode) sobre.parentNode.removeChild(sobre);
     sobre = null;
+  }
+
+
+  // Envuelve la primera coincidencia literal de la frase en <span class="destacado"> (solo nodos, sin innerHTML).
+  function destacar(cuerpo, frase) {
+    if (typeof frase !== 'string' || !frase) return;
+    var ps = cuerpo.querySelectorAll('p');
+    for (var i = 0; i < ps.length; i++) {
+      var nodo = ps[i].firstChild;
+      if (!nodo || nodo.nodeType !== 3) continue;
+      var txt = nodo.nodeValue;
+      var k = txt.indexOf(frase);
+      if (k < 0) continue;
+      var span = document.createElement('span');
+      span.className = 'destacado';
+      span.textContent = frase;
+      var despues = document.createTextNode(txt.slice(k + frase.length));
+      nodo.nodeValue = txt.slice(0, k);
+      ps[i].appendChild(span);
+      ps[i].appendChild(despues);
+      destacados.push(span);
+      return;
+    }
+  }
+  function observarDestacados() {
+    destacados.forEach(function (el) {
+      if (!('IntersectionObserver' in window)) { el.classList.add('en-vista'); return; }
+      var io = new IntersectionObserver(function (ents) {
+        ents.forEach(function (en) {
+          if (en.isIntersecting) { en.target.classList.add('en-vista'); io.disconnect(); }
+        });
+      }, { threshold: 0.6 });
+      io.observe(el);
+    });
   }
 
   function render(data) {
@@ -115,6 +324,7 @@
         cuerpo.appendChild(p);
         revs.push(p);
       });
+      destacar(cuerpo, data.destacar);
     }
 
     if (firma) {
@@ -164,6 +374,17 @@
     .then(function (data) { render(data); return true; })
     .catch(function () { mostrarError(); return false; });
 
+  // El sello se parte en dos mitades: se clona y cada copia se recorta con CSS.
+  function partirSello() {
+    var sello = sobre && sobre.querySelector('.sobre-sello');
+    if (!sello) return;
+    ['izq', 'der'].forEach(function (lado) {
+      var c = sello.cloneNode(true);
+      c.classList.add('mitad', lado);
+      sello.parentNode.appendChild(c);
+    });
+  }
+
   function abrir() {
     if (abierto) return;
     abierto = true;
@@ -176,12 +397,14 @@
         setTimeout(quitarSobre, 350);
         return;
       }
+      partirSello();
       sobre.classList.add('abriendo');
+      setTimeout(function () { lluvia.abrir(sobre.querySelector('.sobre-caja')); }, 1000);
       setTimeout(function () {
         revelar();
         sobre.classList.add('saliendo');
-        setTimeout(quitarSobre, 600);
-      }, 550);
+        setTimeout(quitarSobre, 700);
+      }, 1400);
     });
   }
 
@@ -193,5 +416,14 @@
   } else {
     bloquear();
     sobre.addEventListener('click', abrir);
+  }
+
+  // Tocar la hoja: pequeña lluvia desde el punto tocado.
+  if (main) {
+    main.addEventListener('click', function (e) {
+      if (!body.classList.contains('abierta') || !lluvia.activa) return;
+      if (e.target.closest && e.target.closest('a')) return;
+      lluvia.toque(e.clientX, e.clientY);
+    });
   }
 })();

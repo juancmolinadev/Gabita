@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <!--
   Copia esta carpeta a c/<codigo>/. Contenido en contenido.json; diseño en tema.css
-  (y decoración opcional dentro de .decor). Fuentes: <link> de Google Fonts en el head.
+  (y decoración/escena opcional dentro de .decor). Fuentes: <link> de Google Fonts en el head.
   OJO: las rutas de este archivo están escritas para c/<codigo>/ (dos niveles: ../../),
   no para _plantilla/ (un nivel). Por eso aquí no cargan; funcionan una vez copiada.
+  Cada carta lleva su propia estampilla (SVG dentro de .estampilla-papel).
 -->
 <html lang="es">
 <head>
@@ -12,27 +13,44 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#efe6d6">
   <title>Una carta</title>
-  <!-- Fuentes (cambia por las de tu tema) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- <link href="https://fonts.googleapis.com/css2?family=...&display=swap" rel="stylesheet"> -->
-  <link rel="stylesheet" href="../../assets/css/base.css">
-  <link rel="stylesheet" href="tema.css">
-  <script src="../../assets/js/carta.js" defer></script>
+  <!-- <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500&family=...&display=swap" rel="stylesheet"> -->
+  <link rel="stylesheet" href="../../assets/css/base.css?v=2">
+  <link rel="stylesheet" href="tema.css?v=2">
+  <script src="../../assets/js/carta.js?v=2" defer></script>
 </head>
-<body class="carta-page" data-apertura="sobre">
-  <div class="decor" aria-hidden="true"></div>
+<body class="carta-page" data-apertura="sobre" data-lluvia="corazon">
+  <div class="decor" aria-hidden="true"><!-- Escena de la carta (SVG/CSS) aquí; ver c/<codigo>/tema.css para el estilo. Vacío por defecto. --></div>
 
   <button type="button" class="sobre" aria-label="Abrir carta">
     <span class="sobre-caja" aria-hidden="true">
       <span class="sobre-cuerpo"></span>
+      <span class="sobre-hoja"></span>
+      <span class="sobre-bolsillo"></span>
       <span class="sobre-solapa"></span>
       <span class="sobre-sello">♡</span>
     </span>
+    <span class="sobre-para" aria-hidden="true">para ti</span>
     <span class="sobre-pista" aria-hidden="true">toca para abrir</span>
   </button>
 
   <main class="carta">
+    <div class="estampilla" aria-hidden="true">
+      <div class="estampilla-papel">
+        <svg viewBox="0 0 52 66" preserveAspectRatio="xMidYMid slice">
+          <rect width="52" height="66" fill="#FDF8F5"/>
+          <path d="M26 44s-12-7.4-15.4-15.1C8.2 23.2 11.600 17.600 17.200 17.600c3.400 0 6.100 1.900 8.800 5.300 2.700-3.400 5.400-5.300 8.800-5.300 5.600 0 9 5.600 6.600 11.300C38 36.600 26 44 26 44z" fill="#b5654a"/>
+        </svg>
+      </div>
+      <svg class="matasellos" viewBox="0 0 70 44" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <circle cx="21" cy="22" r="17"/>
+        <circle cx="21" cy="22" r="12"/>
+        <path d="M40 14q5-4 10 0t10 0t10 0"/>
+        <path d="M40 22q5-4 10 0t10 0t10 0"/>
+        <path d="M40 30q5-4 10 0t10 0t10 0"/>
+      </svg>
+    </div>
     <header>
       <h1 class="carta-titulo" data-slot="titulo"></h1>
     </header>

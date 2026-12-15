@@ -239,6 +239,104 @@
     };
   }
 
+  // ---------- Parallax multiplano: giroscopio, con ratón o dedo como alternativa ----------
+  // Se mueve todo elemento de .decor con data-prof="0..1" (0 = fondo lejano, 1 = primer plano).
+  // Usa la propiedad `translate`, que se suma a las animaciones CSS basadas en `transform`.
+  function crearParallax(reducido) {
+    var MAX_X = 30, MAX_Y = 16;   // px de recorrido con profundidad 1 (la escena debe sobrar eso)
+    var RANGO = 0.25;             // inclinación (~15-20°) que lleva al recorrido máximo
+    var capas = Array.prototype.map.call(document.querySelectorAll('.decor [data-prof]'), function (el) {
+      return { el: el, prof: parseFloat(el.getAttribute('data-prof')) || 0 };
+    });
+    if (reducido || !capas.length || !('translate' in document.documentElement.style)) {
+      return { activar: function () { return Promise.resolve(); } };
+    }
+
+    var metaX = 0, metaY = 0, x = 0, y = 0, raf = 0, last = 0;
+    var base = null, ultimo = 0, haySensor = false, escuchando = false;
+    var toqueX = 0, toqueY = 0;
+
+    function limitar(v) { return Math.max(-1, Math.min(1, v)); }
+
+    function mover(nx, ny) {
+      metaX = limitar(nx);
+      metaY = limitar(ny);
+      if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame); }
+    }
+    function frame(t) {
+      var dt = Math.max(0, Math.min((t - last) / 1000, 0.05));
+      last = t;
+      var k = 1 - Math.exp(-dt * 8);
+      x += (metaX - x) * k;
+      y += (metaY - y) * k;
+      var quieto = Math.abs(metaX - x) < 0.002 && Math.abs(metaY - y) < 0.002;
+      if (quieto) { x = metaX; y = metaY; }
+      capas.forEach(function (c) {
+        c.el.style.translate = (-x * c.prof * MAX_X).toFixed(2) + 'px ' + (-y * c.prof * MAX_Y).toFixed(2) + 'px';
+      });
+      raf = quieto ? 0 : requestAnimationFrame(frame);
+    }
+
+    function anguloPantalla() {
+      var a = window.screen && screen.orientation ? screen.orientation.angle : window.orientation;
+      return ((a || 0) + 360) % 360;
+    }
+    function orientacion(e) {
+      if (typeof e.beta !== 'number' || typeof e.gamma !== 'number') return; // escritorio sin sensor
+      var b = e.beta * Math.PI / 180, g = e.gamma * Math.PI / 180;
+      // Componentes de la gravedad: no saltan con el móvil vertical, como sí lo hace gamma.
+      var gx = Math.cos(b) * Math.sin(g), gy = Math.sin(b);
+      var a = anguloPantalla();
+      var sx = a === 90 ? gy : a === 270 ? -gy : a === 180 ? -gx : gx;
+      var sy = a === 90 ? -gx : a === 270 ? gx : a === 180 ? -gy : gy;
+      var ahora = performance.now();
+      if (!base || base.angulo !== a) base = { x: sx, y: sy, angulo: a };
+      // El punto neutro sigue despacio a la postura en que se sostiene el móvil.
+      var k = 1 - Math.exp(-Math.min((ahora - ultimo) / 1000, 0.1) / 5);
+      ultimo = ahora;
+      base.x += (sx - base.x) * k;
+      base.y += (sy - base.y) * k;
+      haySensor = true;
+      mover((sx - base.x) / RANGO, (sy - base.y) / RANGO);
+    }
+    function escuchar() {
+      if (escuchando) return;
+      escuchando = true;
+      window.addEventListener('deviceorientation', orientacion);
+    }
+
+    // Alternativa mientras no lleguen datos del sensor.
+    window.addEventListener('pointermove', function (e) {
+      if (haySensor || e.pointerType !== 'mouse') return;
+      mover(e.clientX / window.innerWidth * 2 - 1, e.clientY / window.innerHeight * 2 - 1);
+    });
+    document.documentElement.addEventListener('mouseleave', function () { if (!haySensor) mover(0, 0); });
+    window.addEventListener('touchstart', function (e) {
+      toqueX = e.touches[0].clientX;
+      toqueY = e.touches[0].clientY;
+    }, { passive: true });
+    window.addEventListener('touchmove', function (e) {
+      if (haySensor) return;
+      mover((e.touches[0].clientX - toqueX) / (window.innerWidth * 0.4),
+            (e.touches[0].clientY - toqueY) / (window.innerHeight * 0.25));
+    }, { passive: true });
+    function soltar() { if (!haySensor) mover(0, 0); }
+    window.addEventListener('touchend', soltar, { passive: true });
+    window.addEventListener('touchcancel', soltar, { passive: true });
+
+    return {
+      // Llamar dentro de un gesto del usuario: iOS solo así muestra el permiso de movimiento.
+      activar: function () {
+        var D = window.DeviceOrientationEvent;
+        if (!D) return Promise.resolve();
+        if (typeof D.requestPermission !== 'function') { escuchar(); return Promise.resolve(); }
+        try {
+          return D.requestPermission().then(function (r) { if (r === 'granted') escuchar(); }, function () { /* sin permiso: queda el dedo */ });
+        } catch (e) { return Promise.resolve(); }
+      }
+    };
+  }
+
   var body = document.body;
   var main = document.querySelector('main.carta');
   var sobre = document.querySelector('.sobre');
@@ -246,6 +344,8 @@
   var reducido = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var abierto = false;
   var lluvia = crearLluvia(body, reducido);
+  var parallax = crearParallax(reducido);
+  var pidiendo = false;
   var destacados = [];
 
   function bloquear() {
@@ -409,13 +509,25 @@
   }
 
   if (modo === 'ninguna' || !sobre) {
+    // Sin sobre no hay gesto de apertura: el permiso se pide en el primer toque de la página.
+    var primerToque = function (e) {
+      if (e.target.closest && e.target.closest('a')) return;
+      document.removeEventListener('click', primerToque);
+      parallax.activar();
+    };
+    document.addEventListener('click', primerToque);
     quitarSobre();
     cargada.then(function () {
       requestAnimationFrame(function () { requestAnimationFrame(revelar); });
     });
   } else {
     bloquear();
-    sobre.addEventListener('click', abrir);
+    sobre.addEventListener('click', function () {
+      if (pidiendo) return;
+      pidiendo = true;
+      // El permiso va primero para que el diálogo de iOS no tape la animación de apertura.
+      parallax.activar().then(abrir);
+    });
   }
 
   // Tocar la hoja: pequeña lluvia desde el punto tocado.

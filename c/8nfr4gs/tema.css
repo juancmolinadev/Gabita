@@ -84,26 +84,28 @@ body.carta-page {
   bottom: 0;
   height: 24%;
 }
+/* Las olas y la arena sobran por los bordes para que el parallax no deje huecos.
+   El ciclo translateX(-50%) sigue siendo continuo: la forma escala con el ancho. */
 .decor .ola {
   position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 200%;
+  left: -32px;
+  bottom: -24px;
+  width: calc(200% + 128px);
   animation: ola 20s linear infinite;
   will-change: transform;
 }
 .decor .ola svg { display: block; width: 100%; height: 100%; }
-.decor .ola-1 { height: 100%; animation-duration: 28s; }
-.decor .ola-2 { height: 78%; animation-duration: 20s; }
-.decor .ola-3 { height: 56%; animation-duration: 14s; }
+.decor .ola-1 { height: calc(100% + 24px); animation-duration: 28s; }
+.decor .ola-2 { height: calc(78% + 24px); animation-duration: 20s; }
+.decor .ola-3 { height: calc(56% + 24px); animation-duration: 14s; }
 
 .decor .arena {
   position: absolute;
   left: -10%;
   right: -10%;
-  bottom: 0;
-  height: 34px;
-  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  bottom: -24px;
+  height: 58px;
+  border-radius: 50% 50% 0 0 / 34px 34px 0 0;
   background: #F6E7DA;
 }
 

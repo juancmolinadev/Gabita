@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!--
+  Copia esta carpeta a c/<codigo>/. Contenido en contenido.json; diseño en tema.css
+  (y decoración opcional dentro de .decor). Fuentes: <link> de Google Fonts en el head.
+  OJO: las rutas de este archivo están escritas para c/<codigo>/ (dos niveles: ../../),
+  no para _plantilla/ (un nivel). Por eso aquí no cargan; funcionan una vez copiada.
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#efe6d6">
+  <title>Una carta</title>
+  <!-- Fuentes (cambia por las de tu tema) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- <link href="https://fonts.googleapis.com/css2?family=...&display=swap" rel="stylesheet"> -->
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <link rel="stylesheet" href="tema.css">
+  <script src="../../assets/js/carta.js" defer></script>
+</head>
+<body class="carta-page" data-apertura="sobre">
+  <div class="decor" aria-hidden="true"></div>
+
+  <button type="button" class="sobre" aria-label="Abrir carta">
+    <span class="sobre-caja" aria-hidden="true">
+      <span class="sobre-cuerpo"></span>
+      <span class="sobre-solapa"></span>
+      <span class="sobre-sello">♡</span>
+    </span>
+    <span class="sobre-pista" aria-hidden="true">toca para abrir</span>
+  </button>
+
+  <main class="carta">
+    <header>
+      <h1 class="carta-titulo" data-slot="titulo"></h1>
+    </header>
+    <section class="carta-cuerpo" data-slot="cuerpo"></section>
+    <p class="carta-firma" data-slot="firma" hidden></p>
+    <footer class="carta-enlace" hidden>
+      <a class="boton-enlace" data-slot="enlace" href="#"><span data-slot="enlace-texto"></span></a>
+    </footer>
+  </main>
+</body>
+</html>

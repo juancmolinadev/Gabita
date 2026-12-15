@@ -1,0 +1,6 @@
+# Solo para ti: no se publica
+.claude/
+CLAUDE.md
+docs/
+graphify-out/
+.DS_Store

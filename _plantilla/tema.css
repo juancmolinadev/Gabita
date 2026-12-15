@@ -1,0 +1,24 @@
+/* tema.css - solo sobrescribe variables (valores por defecto de base.css)
+   y, opcionalmente, añade decoración dentro de .decor. */
+:root {
+  --bg: #efe6d6;            /* fondo de la página */
+  --paper: #fbf6ea;         /* fondo de la hoja de la carta */
+  --ink: #2b221d;           /* texto principal */
+  --ink-soft: #7a6a5e;      /* texto secundario (firma, pistas) */
+  --accent: #b5654a;        /* botón de enlace y detalles */
+  --accent-ink: #fffaf2;    /* texto sobre --accent */
+  --font-title: Georgia, "Times New Roman", serif;  /* familia del título */
+  --font-body: Georgia, "Times New Roman", serif;   /* familia del cuerpo */
+  --title-size: clamp(2rem, 9vw, 2.75rem);          /* tamaño del título */
+  --radius: 14px;           /* redondeo de hoja/botón */
+  --paper-shadow: 0 1px 2px rgba(60, 40, 20, .08), 0 14px 38px rgba(60, 40, 20, .16); /* sombra de la hoja */
+  --envelope: #cfae7e;      /* color del sobre */
+  --envelope-flap: #c4a171; /* color de la solapa */
+  --seal: #b5654a;          /* color del sello */
+  --seal-ink: #fffaf2;      /* color del símbolo/inicial del sello */
+  color-scheme: light;      /* "dark" en temas oscuros */
+}
+
+/* Decoración opcional (formas, gradientes, grano...) */
+/* .decor { background: ...; } */
+/* .decor::before { content: ""; position: absolute; ... } */

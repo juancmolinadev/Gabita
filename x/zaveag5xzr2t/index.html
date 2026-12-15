@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f4f1ec">
+  <title>Índice de cartas</title>
+  <link rel="stylesheet" href="../../assets/css/base.css">
+  <style>
+    :root { --bg: #f4f1ec; --paper: #fff; --ink: #24211e; --ink-soft: #6f6962; --accent: #3b5b52; --accent-ink: #fff; --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; --font-title: var(--font-body); }
+    body { padding: max(1.25rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1.5rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+    .wrap { max-width: 36rem; margin: 0 auto; }
+    h1 { margin: .5rem 0 .25rem; font-size: 1.75rem; line-height: 1.2; }
+    .total { margin: 0 0 1.5rem; color: var(--ink-soft); }
+    .lista { display: grid; gap: 1rem; padding: 0; margin: 0; list-style: none; }
+    .tarjeta { background: var(--paper); border-radius: 14px; padding: 1.1rem; box-shadow: 0 1px 3px rgba(0, 0, 0, .08); }
+    .tarjeta h2 { margin: 0 0 .15rem; font-size: 1.2rem; line-height: 1.3; overflow-wrap: break-word; }
+    .cancion { margin: 0 0 .6rem; color: var(--ink-soft); overflow-wrap: break-word; }
+    .meta { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-bottom: .7rem; font-size: .95rem; color: var(--ink-soft); }
+    .chip { padding: .15rem .65rem; border-radius: 999px; font-size: .85rem; font-weight: 600; background: #ece6da; color: #6b5a3a; }
+    .chip.entregada { background: #dcebe3; color: #2c5a45; }
+    .url { display: block; margin: 0 0 .8rem; padding: .5rem .6rem; border-radius: 8px; background: #f4f1ec; font: .8rem/1.4 ui-monospace, Menlo, monospace; color: var(--ink-soft); word-break: break-all; -webkit-user-select: all; user-select: all; }
+    .acciones { display: flex; gap: .6rem; }
+    .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1rem; border: 0; border-radius: 10px; font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; background: var(--accent); color: var(--accent-ink); }
+    .btn.sec { background: #e8e3da; color: var(--ink); }
+    .vacio { color: var(--ink-soft); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Índice de cartas</h1>
+    <p class="total" id="total" aria-live="polite">Cargando…</p>
+    <ul class="lista" id="lista"></ul>
+  </div>
+  <script>
+    (function () {
+      'use strict';
+      function el(tag, cls, texto) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (texto != null) n.textContent = texto;
+        return n;
+      }
+      function copiar(texto) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(texto);
+        }
+        return new Promise(function (ok, fail) {
+          var t = document.createElement('textarea');
+          t.value = texto;
+          t.style.position = 'fixed';
+          t.style.opacity = '0';
+          document.body.appendChild(t);
+          t.select();
+          var res = false;
+          try { res = document.execCommand('copy'); } catch (e) { /* noop */ }
+          document.body.removeChild(t);
+          res ? ok() : fail();
+        });
+      }
+      function fechaTexto(f) {
+        if (!f) return 'Sin fecha';
+        var p = f.split('-');
+        return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : f;
+      }
+
+      var lista = document.getElementById('lista');
+      var total = document.getElementById('total');
+
+      fetch('cartas.json', { cache: 'no-cache' })
+        .then(function (r) { if (!r.ok) throw new Error(); return r.json(); })
+        .then(function (cartas) {
+          total.textContent = cartas.length + (cartas.length === 1 ? ' carta' : ' cartas');
+          cartas.forEach(function (c) {
+            var rel = '../../c/' + encodeURIComponent(c.codigo) + '/';
+            var abs = new URL('../../c/' + c.codigo + '/', location.href).href;
+
+            var li = el('li', 'tarjeta');
+            li.appendChild(el('h2', null, c.titulo || c.codigo));
+            li.appendChild(el('p', 'cancion', (c.cancion || '—') + ' — ' + (c.artista || '—')));
+
+            var meta = el('div', 'meta');
+            meta.appendChild(el('span', 'chip' + (c.estado === 'entregada' ? ' entregada' : ''), c.estado || 'borrador'));
+            meta.appendChild(el('span', null, fechaTexto(c.fecha)));
+            li.appendChild(meta);
+
+            li.appendChild(el('code', 'url', abs));
+
+            var acc = el('div', 'acciones');
+            var abrir = el('a', 'btn', 'Abrir');
+            abrir.href = rel;
+            var btn = el('button', 'btn sec', 'Copiar URL');
+            btn.type = 'button';
+            btn.addEventListener('click', function () {
+              copiar(abs).then(function () {
+                btn.textContent = 'Copiada ✓';
+              }, function () {
+                btn.textContent = 'No se pudo copiar';
+              }).then(function () {
+                setTimeout(function () { btn.textContent = 'Copiar URL'; }, 1800);
+              });
+            });
+            acc.appendChild(abrir);
+            acc.appendChild(btn);
+            li.appendChild(acc);
+            lista.appendChild(li);
+          });
+        })
+        .catch(function () {
+          total.textContent = 'No pude leer cartas.json.';
+        });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "titulo": "Título de la carta",
+  "cuerpo": [
+    "Primer párrafo…",
+    "Segundo párrafo…"
+  ],
+  "firma": "— J.",
+  "enlace": {
+    "titulo": "Escúchala aquí",
+    "url": "https://www.youtube.com/watch?v=..."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "titulo": "Carta de prueba",
+  "cuerpo": [
+    "Esta es una carta de prueba. Existe solo para que veas cómo se ve el diseño: el sobre, la forma en que se abre, la tipografía y los colores.",
+    "Cada carta verdadera tendrá su propio diseño, pensado a partir de su canción. El texto vive aparte del diseño, así que se puede cambiar sin tocar nada más.\nLos saltos de línea dentro de un párrafo también se respetan.",
+    "Cuando llegue el momento, aquí habrá una historia de verdad. Mientras tanto, disfruta del papel, de la tinta y del botón de abajo."
+  ],
+  "firma": "— J.",
+  "enlace": {
+    "titulo": "Escúchala en YouTube",
+    "url": "https://www.youtube.com/"
+  }
+}
